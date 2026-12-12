@@ -2,6 +2,77 @@
 
 Plugin autonomo per MAIRA SBT basato sul [sorgente MIT di Marvin Herbold](https://github.com/mherbold/MairaSbtSimHubPlugin). Usa la telemetria di SimHub; non richiede l'app MAIRA. La solution e la DLL hanno nomi distinti dal plugin originale. La licenza e l'avviso di copyright sono conservati in [LICENSE](LICENSE).
 
+## Guida utente
+
+### Installazione e primo collegamento
+
+1. Installa SimHub su Windows e chiudilo. Il dispositivo deve usare il firmware MAIRA SBT compatibile con il riconoscimento `WHAT ARE YOU?` → `MAIRA SBT`.
+2. Se parti dal sorgente GitHub, compila la solution come indicato in [Requisiti e build](#requisiti-e-build): `artifacts/` è una cartella generata e non è inclusa nel repository. Se hai ricevuto una DLL già compilata, usa quella.
+3. Copia **solo** `BeltSbtSimHubPlugin.dll` dalla cartella `artifacts/CinghieSbtSimHubPlugin/` (oppure dalla distribuzione ricevuta) nella cartella principale di SimHub, normalmente `C:\Program Files (x86)\SimHub\`. Il file `.pdb` non serve. Se hai anche il plugin MAIRA originale, conservalo come backup e disattivalo o sposta la sua DLL fuori dalla cartella di caricamento: i due plugin non devono aprire insieme la stessa COM.
+4. Avvia SimHub e apri **Cinghie SBT**. Collega l'Arduino Nano e verifica **Dispositivo connesso** e la porta COM. Con **Avvio automatico** attivo, il plugin ricerca il dispositivo anche se lo colleghi dopo l'avvio di SimHub.
+5. Se la connessione non parte, premi **Connetti** per forzare subito una ricerca. **Disconnetti** interrompe la connessione e sospende la riconnessione automatica fino a una nuova pressione di **Connetti** o al prossimo avvio.
+
+Per installarlo su un altro PC basta la DLL, purché vi sia SimHub con il supporto .NET Framework 4.8. Le impostazioni non sono incorporate nella DLL: per trasferire i profili, con SimHub chiuso copia anche `PluginsData/Common/BeltSbtPlugin.BeltSbtUserProfiles.json` dalla cartella SimHub del vecchio PC. Salva prima una copia del file eventualmente presente sul PC di destinazione.
+
+Se distribuisci una copia del plugin, includi il file [LICENSE](LICENSE) con la DLL o con il sorgente: il codice di partenza è concesso sotto licenza MIT e il suo avviso di copyright deve restare presente.
+
+### Profili utente
+
+Il menu **Profilo attivo** seleziona l'intera configurazione: connessione, calibrazione, effetti, scelta Auto Max G e valori appresi. Per partire da una configurazione esistente, inserisci **Nuovo nome**, scegli **Copia da** e premi **Crea profilo**. **Importa nel profilo attivo** sostituisce le impostazioni del profilo corrente con quelle del profilo sorgente. **Elimina profilo** rimuove quello attivo; l'ultimo profilo non può essere eliminato.
+
+### Calibrazione delle cinture
+
+Imposta **Allentata / minimo**, **Riposo / neutro** e **Tesa / massimo** con slider o campo numerico. I tre valori sono indipendenti, ma devono rispettare l'ordine minimo ≤ neutro ≤ massimo. Puoi modificarli anche durante la guida: la calibrazione viene salvata e i servi continuano a seguire la telemetria. **Applica angoli** reinvia i valori al dispositivo. **Velocità max** limita la velocità dei servi; dopo averla modificata premi **Applica velocità**.
+
+Per vedere una posizione precisa fuori dalla guida, premi **Seleziona minimo**, **Seleziona neutro** o **Seleziona massimo**: il riquadro si evidenzia, entrambi i servi raggiungono quell'angolo e seguono lo slider. Premi di nuovo lo stesso pulsante per terminare la selezione. Prima di fare prove di movimento, lascia le cinture libere e verifica che gli angoli scelti siano adatti al tuo montaggio.
+
+**Prova un servo alla volta** permette di scegliere un **Angolo di prova** e muovere il solo canale sinistro o destro; l'altro resta al minimo. Premi **Ferma prova** per restituire il controllo alla telemetria. **Scambia servo sinistro e destro** scambia i comandi dei due canali senza invertire il verso di rotazione. **Montaggio capovolto (firmware)** è un'impostazione separata per il montaggio fisico capovolto.
+
+![Schermata del plugin: profili utente, connessione e calibrazione delle cinture](docs/images/pannello-calibrazione.png)
+
+*Profili, stato COM, angoli globali e prova individuale dei servi.*
+
+### Encoder della button box
+
+In **SimHub → Controlli ed eventi** associa i tre input Joystick dell'encoder alle azioni `EncoderIncreaseSelectedCalibrationValue` (destra), `EncoderDecreaseSelectedCalibrationValue` (sinistra) e `EncoderNextCalibrationParameter` (pressione). Ogni scatto cambia di **1°** il parametro selezionato. La pressione segue **Nessuno → Minimo → Neutro → Massimo → Nessuno**. L'indicatore **Calibrazione** mostra la selezione corrente; **Feedback audio dell'encoder** attiva o disattiva i suoni di conferma. Non serve modificare il firmware della button box o del belt.
+
+### Profilo vettura e Max G
+
+Durante il gioco la pagina mostra **Classe AMS2 rilevata**, **Vettura rilevata**, categoria e profilo applicato. **Categoria manuale** forza una categoria quando il riconoscimento automatico non è quello desiderato. Apri **Modifica Max G predefiniti, categoria e classe** per impostare i tre limiti manuali; un campo di categoria o classe lasciato vuoto eredita il valore del livello superiore.
+
+Con **Regola automaticamente Max G dai dati filtrati** attivo, scegli una delle due modalità:
+
+| Modalità | Come usarla |
+| --- | --- |
+| **Continuo (attuale)** | Aggiorna durante la guida i Max G della classe. I valori possono sia salire sia scendere. È la scelta predefinita per i profili esistenti. |
+| **Stabile per vettura** | Usa i Max G della classe durante l'apprendimento. Dopo almeno 1200 campioni validi e tre stime stabili, fissa Surge, Sway e Heave per il modello rilevato e li riusa nelle sessioni successive. Premi **Ricalcola Max G di questa vettura** per cancellare solo quei valori e ricominciare. |
+
+Il filtro scarta picchi oltre ±8 G, salti bruschi e campioni sotto 30 km/h nella modalità per vettura. Riduce l'effetto di urti brevi, ma non può riconoscere con certezza ogni collisione o uscita di pista prolungata. La pagina confronta i Max G della classe e quelli fissi della vettura. Se SimHub non fornisce il nome della vettura, resta in uso la scala della classe.
+
+### Effetti e risposta live
+
+Le schede **Surge**, **Sway** e **Heave** hanno ciascuna un interruttore **Attivo**. I diagrammi descrivono il segno normalizzato usato dal plugin; **Inverti effetto** scambia la risposta positiva e negativa.
+
+| Effetto | Risposta mostrata nella pagina |
+| --- | --- |
+| **Surge** | Accelerazione longitudinale: un valore normalizzato positivo tende entrambe le cinture, uno negativo le rilascia. |
+| **Sway** | Accelerazione laterale: un valore normalizzato positivo tende la destra e rilascia la sinistra; uno negativo fa il contrario. **Solo tensione** lascia al neutro la cintura che altrimenti si allenterebbe. |
+| **Heave** | Accelerazione verticale: un valore normalizzato positivo tende entrambe le cinture. L'inversione è attiva per impostazione predefinita. |
+
+Apri **Dettagli avanzati** per regolare **Zona morta** (ignora i segnali piccoli), **Smussamento** (riduce le variazioni rapide ma aggiunge ritardo) e **Curva**. Curva `0` è lineare; valori negativi rendono più percepibili i segnali piccoli, valori positivi privilegiano quelli forti. **Max G applicato** è la scala usata in quel momento: un valore più basso rende l'effetto più sensibile. Parti da modifiche piccole e confronta la **Risposta live** mentre guidi.
+
+**Risposta live** mostra G correnti, angolo richiesto alle due cinture e picchi G grezzi. Questi picchi includono anche gli urti: **Azzera intervalli G osservati** azzera la visualizzazione degli intervalli, non i Max G già salvati. Se compare **In attesa di dati di gioco**, la telemetria non sta alimentando gli effetti in quel momento. **Usa telemetria dei replay** permette di riprodurre gli effetti anche durante i replay; per impostazione predefinita è disattivata.
+
+### ABS e bloccaggio delle ruote anteriori
+
+**Vibrazione ABS** usa il segnale ABS fornito da SimHub e agisce su entrambe le cinture. **Vibrazione bloccaggio ruote anteriori** usa i segnali delle due ruote anteriori durante la frenata e vibra il lato interessato; l'ABS ha priorità se i due eventi coincidono. Le frequenze e ampiezze sono impostabili separatamente.
+
+Se non senti vibrazione, con il belt connesso e i dati di gioco inattivi premi **Prova ABS (entrambi)**, **Prova blocco sinistro** o **Prova blocco destro**. La prova dura 3 secondi a 3 Hz con l'ampiezza impostata. Se la prova funziona ma durante la guida il conteggio delle attivazioni resta a zero, controlla i segnali ABS e bloccaggio mostrati dalla pagina. Se il conteggio aumenta ma la vibrazione è debole, prova una frequenza più bassa tenendo conto della velocità massima dei servi.
+
+![Schermata del plugin: profilo vettura, effetti, risposta live e vibrazioni](docs/images/pannello-effetti.png)
+
+*Max G, diagrammi degli effetti, telemetria e prove di vibrazione.*
+
 ## Requisiti e build
 
 - SimHub 9.x con gli assembly `GameReaderCommon.dll`, `SimHub.Plugins.dll`, `SimHub.Logging.dll`, `WoteverCommon.dll` e `log4net.dll`.
