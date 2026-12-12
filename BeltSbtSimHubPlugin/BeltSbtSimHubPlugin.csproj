@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BeltSbtSimHubPlugin</RootNamespace>
+    <AssemblyName>BeltSbtSimHubPlugin</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultPageItems>true</EnableDefaultPageItems>
+    <OutputPath>..\artifacts\CinghieSbtSimHubPlugin\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="GameReaderCommon"><HintPath>$(SIMHUB_INSTALL_PATH)\GameReaderCommon.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SimHub.Plugins"><HintPath>$(SIMHUB_INSTALL_PATH)\SimHub.Plugins.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SimHub.Logging"><HintPath>$(SIMHUB_INSTALL_PATH)\SimHub.Logging.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="log4net"><HintPath>$(SIMHUB_INSTALL_PATH)\log4net.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Management" />
+    <Reference Include="WoteverCommon"><HintPath>$(SIMHUB_INSTALL_PATH)\WoteverCommon.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="CheckSimHub" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(SIMHUB_INSTALL_PATH)\SimHub.Plugins.dll')" Text="SimHub non trovato. Imposta SIMHUB_INSTALL_PATH sulla cartella di installazione di SimHub (es. C:\Program Files (x86)\SimHub)." />
+  </Target>
+</Project>
